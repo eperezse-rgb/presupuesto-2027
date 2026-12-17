@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evolución del Presupuesto - UCM</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .ucm-budget-widget {
+            font-family: 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 4px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+            border: 1px solid #e0e4e8;
+        }
+
+        .ucm-budget-header {
+            background: linear-gradient(135deg, #3d5a5b 0%, #2d4a4b 100%);
+            padding: 16px 24px;
+        }
+
+        .ucm-budget-header h2 {
+            color: #ffffff;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .ucm-budget-header p {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+
+        .ucm-budget-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 24px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e4e8;
+        }
+
+        .ucm-control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ucm-control-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .ucm-toggle-group {
+            display: flex;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #e0e4e8;
+        }
+
+        .ucm-toggle-btn {
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            border: none;
+            background: #ffffff;
+            color: #374151;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .ucm-toggle-btn:hover {
+            background: #f3f4f6;
+        }
+
+        .ucm-toggle-btn.active {
+            background: #b71234;
+            color: #ffffff;
+        }
+
+        .ucm-download-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid #e0e4e8;
+            background: #f8f9fa;
+            color: #374151;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .ucm-download-btn:hover {
+            background: #e5e7eb;
+        }
+
+        .ucm-download-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .ucm-chart-container {
+            padding: 24px;
+            height: 350px;
+        }
+
+        .ucm-data-section {
+            padding: 0 24px 24px;
+        }
+
+        .ucm-data-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 12px;
+        }
+
+        .ucm-data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            border: 1px solid #e0e4e8;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .ucm-data-table thead {
+            background: #f3f4f6;
+        }
+
+        .ucm-data-table th {
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 1px solid #e0e4e8;
+        }
+
+        .ucm-data-table th:last-child {
+            text-align: right;
+        }
+
+        .ucm-data-table td {
+            padding: 10px 16px;
+            color: #374151;
+            border-bottom: 1px solid #e0e4e8;
+        }
+
+        .ucm-data-table td:last-child {
+            text-align: right;
+            font-weight: 500;
+        }
+
+        .ucm-data-table tbody tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        .ucm-data-table tbody tr:hover {
+            background: #f3f4f6;
+        }
+
+        .ucm-prorrogado-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            color: #92400e;
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            border-radius: 3px;
+            padding: 1px 5px;
+            margin-left: 6px;
+            vertical-align: middle;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .ucm-budget-footer {
+            padding: 12px 24px;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e4e8;
+        }
+
+        .ucm-budget-footer p {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        @media (max-width: 640px) {
+            .ucm-budget-controls {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .ucm-chart-container {
+                height: 280px;
+                padding: 16px;
+            }
+
+            .ucm-data-section {
+                padding: 0 16px 16px;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ucm-budget-widget">
+        <!-- Header -->
+        <div class="ucm-budget-header">
+            <h2>Evolución del Presupuesto</h2>
+            <p>Universidad Complutense de Madrid</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="ucm-budget-controls">
+            <div class="ucm-control-group">
+                <span class="ucm-control-label">Tipo de gráfico</span>
+                <div class="ucm-toggle-group">
+                    <button class="ucm-toggle-btn" data-type="line" onclick="setChartType('line')">Líneas</button>
+                    <button class="ucm-toggle-btn active" data-type="bar" onclick="setChartType('bar')">Barras</button>
+                </div>
+            </div>
+            <button class="ucm-download-btn" onclick="downloadCSV()">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                CSV
+            </button>
+        </div>
+
+        <!-- Chart -->
+        <div class="ucm-chart-container">
+            <canvas id="budgetChart"></canvas>
+        </div>
+
+        <!-- Data Table -->
+        <div class="ucm-data-section">
+            <h3 class="ucm-data-title">Tabla de datos</h3>
+            <table class="ucm-data-table">
+                <thead>
+                    <tr>
+                        <th>Año</th>
+                        <th>Presupuesto</th>
+                    </tr>
+                </thead>
+                <tbody id="dataTableBody">
+                    <!-- Filled by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="ucm-budget-footer">
+            <p>Portal de Transparencia UCM · Datos actualizados: Diciembre 2026 · * Presupuesto prorrogado</p>
+        </div>
+    </div>
+
+    <script>
+        // Datos del presupuesto (sin 2015, con 2025 y 2026 prorrogados)
+        const budgetData = [
+            { year: 2016, budget: 538481041.77 },
+            { year: 2017, budget: 523001058.46 },
+            { year: 2018, budget: 528103631.69 },
+            { year: 2019, budget: 548553142.68 },
+            { year: 2020, budget: 566665273.54 },
+            { year: 2021, budget: 578661770.93 },
+            { year: 2022, budget: 589008193.12 },
+            { year: 2023, budget: 618023059.42 },
+            { year: 2024, budget: 632446485.67 },
+            { year: 2025, budget: 632446485.67, prorrogado: true },
+            { year: 2026, budget: 632446485.67, prorrogado: true },
+            { year: 2027, budget: 712464982.71 }
+        ];
+
+        // Configuración de colores UCM
+        const ucmColors = {
+            primary: '#b71234',
+            primaryHover: '#d01a3e',
+            prorrogado: '#e8a020',
+            accent: '#e67e22',
+            grid: '#e5e7eb',
+            text: '#6b7280'
+        };
+
+        // Formatear moneda
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('es-ES', {
+                style: 'currency',
+                currency: 'EUR',
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(value);
+        }
+
+        // Formatear millones
+        function formatMillions(value) {
+            return (value / 1000000).toFixed(0) + ' M€';
+        }
+
+        // Variables del gráfico
+        let chart;
+        let currentType = 'bar';
+
+        // Inicializar gráfico
+        function initChart() {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            
+            const labels = budgetData.map(d => d.year);
+            const values = budgetData.map(d => d.budget);
+            const colors = budgetData.map(d => d.prorrogado ? ucmColors.prorrogado : ucmColors.primary);
+
+            const minBudget = Math.min(...values);
+            const maxBudget = Math.max(...values);
+            const padding = (maxBudget - minBudget) * 0.15;
+            const yMin = Math.floor((minBudget - padding) / 10000000) * 10000000;
+            const yMax = Math.ceil((maxBudget + padding) / 10000000) * 10000000;
+
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Presupuesto',
+                        data: values,
+                        backgroundColor: colors,
+                        hoverBackgroundColor: colors.map(c => c === ucmColors.prorrogado ? '#c98a1a' : ucmColors.primaryHover),
+                        borderColor: colors,
+                        borderWidth: 0,
+                        borderRadius: 4,
+                        pointBackgroundColor: colors,
+                        pointBorderColor: colors,
+                        pointHoverBackgroundColor: colors,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#ffffff',
+                            titleColor: '#374151',
+                            bodyColor: ucmColors.primary,
+                            bodyFont: {
+                                weight: 'bold',
+                                size: 14
+                            },
+                            borderColor: '#e5e7eb',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                title: function(context) {
+                                    const idx = context[0].dataIndex;
+                                    const d = budgetData[idx];
+                                    return 'Año ' + context[0].label + (d.prorrogado ? ' (Prorrogado)' : '');
+                                },
+                                label: function(context) {
+                                    return formatCurrency(context.raw);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                color: ucmColors.text,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        y: {
+                            min: yMin,
+                            max: yMax,
+                            grid: {
+                                color: ucmColors.grid,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: ucmColors.text,
+                                font: {
+                                    size: 11
+                                },
+                                callback: function(value) {
+                                    return formatMillions(value);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Cambiar tipo de gráfico
+        function setChartType(type) {
+            currentType = type;
+            
+            document.querySelectorAll('.ucm-toggle-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.type === type);
+            });
+
+            chart.config.type = type;
+            
+            if (type === 'line') {
+                chart.data.datasets[0].backgroundColor = 'transparent';
+                chart.data.datasets[0].borderColor = ucmColors.accent;
+                chart.data.datasets[0].borderWidth = 3;
+                chart.data.datasets[0].fill = false;
+                chart.data.datasets[0].pointBackgroundColor = budgetData.map(d => d.prorrogado ? ucmColors.prorrogado : ucmColors.primary);
+                chart.data.datasets[0].pointBorderColor = budgetData.map(d => d.prorrogado ? ucmColors.prorrogado : ucmColors.primary);
+            } else {
+                const colors = budgetData.map(d => d.prorrogado ? ucmColors.prorrogado : ucmColors.primary);
+                chart.data.datasets[0].backgroundColor = colors;
+                chart.data.datasets[0].borderColor = colors;
+                chart.data.datasets[0].borderWidth = 0;
+            }
+            
+            chart.update();
+        }
+
+        // Descargar CSV
+        function downloadCSV() {
+            const headers = ['Año', 'Presupuesto (€)', 'Observaciones'];
+            const rows = budgetData.map(d => [d.year, d.budget.toFixed(2), d.prorrogado ? 'Prorrogado' : '']);
+            const csvContent = [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'evolucion_presupuesto_2016-2027.csv';
+            link.click();
+        }
+
+        // Llenar tabla de datos
+        function fillDataTable() {
+            const tbody = document.getElementById('dataTableBody');
+            tbody.innerHTML = budgetData.map(row => `
+                <tr>
+                    <td>${row.year}${row.prorrogado ? '<span class="ucm-prorrogado-badge">Prorrogado</span>' : ''}</td>
+                    <td>${formatCurrency(row.budget)}</td>
+                </tr>
+            `).join('');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart();
+            fillDataTable();
+        });
+    </script>
+</body>
+</html>
